@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Natal Synth</title>
+<style>
+  /* ─── Reset & Base ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e6f0;
+    --text-muted: rgba(232,230,240,0.5);
+    --text-dim: rgba(232,230,240,0.28);
+    --accent: #8b7cf8;
+    --accent2: #c4b5fd;
+    --accent-glow: rgba(139,124,248,0.15);
+
+    /* Element colors */
+    --fire: #f97316;
+    --water: #38bdf8;
+    --air: #a3e635;
+    --earth: #92400e;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    line-height: 1.6;
+  }
+
+  /* ─── Layout ─── */
+  .container { max-width: 860px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-size: 2.2rem;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+
+  header p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+  }
+
+  .star {
+    display: inline-block;
+    color: var(--accent2);
+    margin: 0 0.3rem;
+  }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1.1rem;
+  }
+
+  /* ─── Form ─── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+  }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .field input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 0.85rem;
+    color: var(--text);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.18s;
+    font-family: inherit;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .btn-generate {
+    width: 100%;
+    margin-top: 1.2rem;
+    padding: 0.85rem;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: opacity 0.18s, transform 0.12s;
+    font-family: inherit;
+  }
+
+  .btn-generate:hover { opacity: 0.88; }
+  .btn-generate:active { transform: scale(0.98); }
+
+  /* ─── Chart Display ─── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 500px) {
+    .chart-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .planet-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .planet-name {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .planet-sign {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .planet-glyph {
+    font-size: 1rem;
+    margin-right: 0.3rem;
+  }
+
+  /* Element bar */
+  .element-bar {
+    display: flex;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    gap: 2px;
+    margin-top: 0.5rem;
+  }
+
+  .element-seg {
+    border-radius: 2px;
+    transition: flex 0.6s ease;
+  }
+
+  .element-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.55rem;
+  }
+
+  .element-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text-muted);
+  }
+
+  .element-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Synth params display */
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+  }
+
+  .param-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 0.75rem;
+  }
+
+  .param-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 0.2rem;
+  }
+
+  .param-value {
+    font-size: 0.88rem;
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  /* ─── Keyboard ─── */
+  .keyboard-wrap {
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+  }
+
+  .keyboard {
+    display: flex;
+    position: relative;
+    height: 140px;
+    user-select: none;
+    min-width: 900px;
+    margin: 0 auto;
+    width: fit-content;
+  }
+
+  .key {
+    position: relative;
+    cursor: pointer;
+    border-radius: 0 0 5px 5px;
+    transition: background 0.06s;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 10px;
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+  }
+
+  .key.white {
+    width: 40px;
+    height: 140px;
+    background: #e8e4f0;
+    border: 1px solid #b0a8c0;
+    margin-right: 2px;
+    color: #7a6d8a;
+    z-index: 1;
+  }
+
+  .key.black {
+    width: 25px;
+    height: 88px;
+    background: #1a1624;
+    border: 1px solid #0a080f;
+    position: absolute;
+    z-index: 2;
+    color: rgba(255,255,255,0.3);
+    padding-bottom: 7px;
+  }
+
+  .key.white.active { background: var(--accent2); }
+  .key.black.active { background: var(--accent); }
+
+  .key-hint {
+    position: absolute;
+    bottom: 8px;
+    font-size: 0.55rem;
+    color: inherit;
+    letter-spacing: 0;
+    pointer-events: none;
+  }
+
+  /* ─── Misc ─── */
+  .placeholder-msg {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.88rem;
+    padding: 1.5rem 0;
+    letter-spacing: 0.04em;
+  }
+
+  .dominant-element-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+    margin-left: 0.5rem;
+  }
+
+  .three-luminaries {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .luminary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.9rem;
+    text-align: center;
+  }
+
+  .luminary-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-bottom: 0.3rem;
+  }
+
+  .luminary-sign {
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--accent2);
+  }
+
+  .luminary-glyph {
+    font-size: 1.4rem;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  #status-msg {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 0.6rem;
+    min-height: 1.2em;
+    letter-spacing: 0.04em;
+  }
+
+  /* Volume knob area */
+  .controls-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-top: 1.2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .knob-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 0.3rem;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+
+  .slider-row { display: flex; flex-direction: column; gap: 0.3rem; }
+  .slider-row input { width: 110px; }
+  .slider-val {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+</style>
+<script src="natal-chart-lib.js"></script>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1><span class="star">✦</span> Natal Synth <span class="star">✦</span></h1>
+    <p>A synthesizer tuned to your natal chart</p>
+  </header>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-title">Birth Data</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Date of Birth</label>
+        <input type="date" id="inp-date" value="1990-06-21" />
+      </div>
+      <div class="field">
+        <label>Time of Birth</label>
+        <input type="time" id="inp-time" value="14:30" />
+      </div>
+      <div class="field">
+        <label>Birth Location</label>
+        <input type="text" id="inp-loc" placeholder="e.g. Paris, France" value="New York, USA" />
+      </div>
+    </div>
+    <button class="btn-generate" id="btn-gen">✦ Generate Natal Synth</button>
+    <div id="status-msg">Enter your birth data and click generate</div>
+  </div>
+
+  <!-- Chart Display (hidden until generated) -->
+  <div class="card" id="chart-card" style="display:none">
+    <div class="card-title">Natal Chart</div>
+
+    <div class="three-luminaries" id="luminaries-row"></div>
+
+    <div style="font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:0.6rem;">
+      Planetary Positions
+    </div>
+    <div class="chart-grid" id="planet-grid"></div>
+
+    <div style="font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dim);margin:0.9rem 0 0.5rem;">
+      Elemental Composition
+    </div>
+    <div class="element-bar" id="elem-bar"></div>
+    <div class="element-labels" id="elem-labels"></div>
+  </div>
+
+  <!-- Synth Params (hidden until generated) -->
+  <div class="card" id="synth-card" style="display:none">
+    <div class="card-title">Synthesizer Parameters</div>
+    <div class="params-grid" id="params-grid"></div>
+
+    <div class="controls-row">
+      <div class="slider-row">
+        <div class="knob-label">Volume</div>
+        <input type="range" id="vol-slider" min="0" max="100" value="65" />
+        <div class="slider-val" id="vol-val">65%</div>
+      </div>
+      <div class="slider-row">
+        <div class="knob-label">Distortion</div>
+        <input type="range" id="dist-slider" min="0" max="100" value="0" />
+        <div class="slider-val" id="dist-val">0</div>
+      </div>
+      <div class="slider-row">
+        <div class="knob-label">Bit Depth</div>
+        <input type="range" id="bit-slider" min="2" max="16" value="16" step="1" />
+        <div class="slider-val" id="bit-val">16-bit</div>
+      </div>
+      <div class="slider-row">
+        <div class="knob-label">Reverb Mix</div>
+        <input type="range" id="rev-slider" min="0" max="100" value="30" />
+        <div class="slider-val" id="rev-val">30%</div>
+      </div>
+      <div class="slider-row">
+        <div class="knob-label">Delay Feedback</div>
+        <input type="range" id="delfb-slider" min="0" max="92" value="30" />
+        <div class="slider-val" id="delfb-val">30%</div>
+      </div>
+      <div class="slider-row">
+        <div class="knob-label">Octave Shift</div>
+        <input type="range" id="oct-slider" min="-2" max="2" value="0" step="1" />
+        <div class="slider-val" id="oct-val">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Card -->
+  <div class="card">
+    <div class="card-title">Keyboard &nbsp;·&nbsp; Z–M = oct 3 white &nbsp;·&nbsp; S D G H J = black &nbsp;|&nbsp; Q–O = oct 4–5 white &nbsp;·&nbsp; 2 3 5 6 7 9 0 = black</div>
+    <div class="keyboard-wrap">
+      <div class="keyboard" id="keyboard"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   ASTRO SYNTH — Natal Chart Synthesizer
+   Architecture:
+     1. Hash birth data → pseudo-astrological placements
+     2. Map placements → Web Audio API parameters
+     3. Build playable keyboard with ADSR envelope
+   ════════════════════════════════════════════════ */
+
+// ── Constants ─────────────────────────────────────
+const SIGNS = [
+  'Aries','Taurus','Gemini','Cancer','Leo','Virgo',
+  'Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'
+];
+
+const SIGN_ELEMENT = {
+  'Aries':'Fire','Leo':'Fire','Sagittarius':'Fire',
+  'Taurus':'Earth','Virgo':'Earth','Capricorn':'Earth',
+  'Gemini':'Air','Libra':'Air','Aquarius':'Air',
+  'Cancer':'Water','Scorpio':'Water','Pisces':'Water'
+};
+
+const PLANETS = [
+  { name:'Mercury', glyph:'☿' },
+  { name:'Venus',   glyph:'♀' },
+  { name:'Mars',    glyph:'♂' },
+  { name:'Jupiter', glyph:'♃' },
+  { name:'Saturn',  glyph:'♄' },
+  { name:'Uranus',  glyph:'♅' },
+  { name:'Neptune', glyph:'♆' },
+];
+
+const LUMINARIES = [
+  { name:'Sun',    glyph:'☉' },
+  { name:'Moon',   glyph:'☽' },
+  { name:'Rising', glyph:'↑' },
+];
+
+// Waveform per element
+const ELEMENT_WAVE = {
+  Fire:  'sawtooth',
+  Air:   'square',
+  Water: 'sine',
+  Earth: 'triangle',
+};
+
+// Element visual colors
+const ELEMENT_COLOR = {
+  Fire:  '#f97316',
+  Air:   '#a3e635',
+  Water: '#38bdf8',
+  Earth: '#c4a35a',
+};
+
+// Planet → modulation target / effect
+const PLANET_EFFECTS = {
+  Mercury: 'filter cutoff',
+  Venus:   'detune depth',
+  Mars:    'LFO rate',
+  Jupiter: 'reverb size',
+  Saturn:  'ADSR release',
+  Uranus:  'oscillator2 mix',
+  Neptune: 'chorus depth',
+};
+
+// Piano note layout — 3 octaves C3–E5
+// Row 1 (bottom): z x c v b n m = white C3–B3 | s d g h j = black sharps
+// Row 2 (top):    q w e r t y u i o = white C4–D5 | 2 3 5 6 7 9 0 = black sharps
+const KEY_LAYOUT = [
+  // Octave 3
+  { note:'C3',  type:'white', kb:'z' },
+  { note:'C#3', type:'black', kb:'s' },
+  { note:'D3',  type:'white', kb:'x' },
+  { note:'D#3', type:'black', kb:'d' },
+  { note:'E3',  type:'white', kb:'c' },
+  { note:'F3',  type:'white', kb:'v' },
+  { note:'F#3', type:'black', kb:'g' },
+  { note:'G3',  type:'white', kb:'b' },
+  { note:'G#3', type:'black', kb:'h' },
+  { note:'A3',  type:'white', kb:'n' },
+  { note:'A#3', type:'black', kb:'j' },
+  { note:'B3',  type:'white', kb:'m' },
+  // Octave 4
+  { note:'C4',  type:'white', kb:'q' },
+  { note:'C#4', type:'black', kb:'2' },
+  { note:'D4',  type:'white', kb:'w' },
+  { note:'D#4', type:'black', kb:'3' },
+  { note:'E4',  type:'white', kb:'e' },
+  { note:'F4',  type:'white', kb:'r' },
+  { note:'F#4', type:'black', kb:'5' },
+  { note:'G4',  type:'white', kb:'t' },
+  { note:'G#4', type:'black', kb:'6' },
+  { note:'A4',  type:'white', kb:'y' },
+  { note:'A#4', type:'black', kb:'7' },
+  { note:'B4',  type:'white', kb:'u' },
+  // Octave 5
+  { note:'C5',  type:'white', kb:'i' },
+  { note:'C#5', type:'black', kb:'9' },
+  { note:'D5',  type:'white', kb:'o' },
+  { note:'D#5', type:'black', kb:'0' },
+  { note:'E5',  type:'white', kb:'' },
+];
+
+// Note → frequency (Hz)
+function noteToFreq(note, octaveShift = 0) {
+  const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const match = note.match(/^([A-G]#?)(\d)$/);
+  if (!match) return 440;
+  const [, n, oct] = match;
+  const semitone = notes.indexOf(n);
+  const octNum = parseInt(oct) + octaveShift;
+  const midi = (octNum + 1) * 12 + semitone;
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+// ── City → Lat/Lon lookup ─────────────────────────────
+// Used to convert text birth location into coordinates for the Ascendant calculation.
+const CITY_COORDS = [
+  ['new york',40.71,-74.01],['los angeles',34.05,-118.24],['chicago',41.88,-87.63],
+  ['houston',29.76,-95.37],['london',51.51,-0.13],['paris',48.85,2.35],
+  ['berlin',52.52,13.40],['rome',41.90,12.50],['madrid',40.42,-3.70],
+  ['amsterdam',52.37,4.90],['moscow',55.75,37.62],['istanbul',41.01,28.95],
+  ['tokyo',35.69,139.69],['beijing',39.91,116.39],['seoul',37.57,126.98],
+  ['shanghai',31.23,121.47],['hong kong',22.32,114.17],['singapore',1.35,103.82],
+  ['sydney',-33.87,151.21],['melbourne',-37.81,144.96],['mumbai',19.08,72.88],
+  ['delhi',28.61,77.21],['dubai',25.20,55.27],['cairo',30.04,31.24],
+  ['lagos',6.52,3.38],['nairobi',-1.29,36.82],['johannesburg',-26.20,28.04],
+  ['toronto',43.65,-79.38],['mexico city',19.43,-99.13],['buenos aires',-34.61,-58.38],
+  ['sao paulo',-23.55,-46.63],['bogota',4.71,-74.07],['lima',-12.05,-77.04],
+  ['bangkok',13.75,100.52],['jakarta',-6.21,106.85],['tehran',35.69,51.39],
+  ['varna',43.21,27.91],['sofia',42.70,23.32],['athens',37.98,23.73],
+  ['vienna',48.21,16.37],['prague',50.08,14.44],['warsaw',52.23,21.01],
+  ['stockholm',59.33,18.07],['oslo',59.91,10.75],['helsinki',60.17,24.94],
+  ['zurich',47.37,8.54],['brussels',50.85,4.35],['lisbon',38.72,-9.14],
+  ['budapest',47.50,19.04],['bucharest',44.43,26.10],['kyiv',50.45,30.52],
+  ['san francisco',37.77,-122.42],['seattle',47.61,-122.33],['miami',25.77,-80.19],
+  ['boston',42.36,-71.06],['montreal',45.50,-73.57],['vancouver',49.25,-123.12],
+];
+
+function guessCoords(locStr) {
+  const loc = locStr.toLowerCase().trim();
+  for (const [name, lat, lon] of CITY_COORDS) {
+    if (loc.includes(name)) return { lat, lon };
+  }
+  // Try parsing raw "lat,lon" numbers
+  const m = loc.match(/(-?[\d.]+)\s*[,\s]\s*(-?[\d.]+)/);
+  if (m) return { lat: parseFloat(m[1]), lon: parseFloat(m[2]) };
+  return { lat: 48.85, lon: 2.35 }; // default: Paris
+}
+
+// ── Real Astrological Chart Calculation ───────────────
+// Uses circular-natal-horoscope-js (Moshier ephemeris, Placidus houses, tropical zodiac)
+// Library is inlined as a <script> tag in <head>.
+let _Origin    = null;
+let _Horoscope = null;
+let astroLibReady = false;
+
+function loadAstroLib() {
+  // Library is inlined — just grab from window.NatalChart set by the inline <script>
+  if (astroLibReady) return true;
+  if (!window.NatalChart) { console.error('NatalChart not on window'); return false; }
+  _Origin    = window.NatalChart.Origin;
+  _Horoscope = window.NatalChart.Horoscope;
+  astroLibReady = true;
+  return true;
+}
+
+function calcChart(dateStr, timeStr, locStr) {
+  const [yr, mo, dy] = dateStr.split('-').map(Number);
+  const [hr, mn]     = (timeStr || '12:00').split(':').map(Number);
+  const coords       = guessCoords(locStr);
+
+  // Origin: month is 0-indexed in this library (0=Jan, 11=Dec)
+  const origin = new _Origin({
+    year: yr, month: mo - 1, date: dy,
+    hour: hr, minute: mn,
+    latitude:  coords.lat,
+    longitude: coords.lon,
+  });
+
+  const horoscope = new _Horoscope({
+    origin,
+    houseSystem:      'placidus',
+    zodiac:           'tropical',
+    aspectPoints:     ['bodies', 'points', 'angles'],
+    aspectWithPoints: ['bodies', 'points', 'angles'],
+    aspectTypes:      ['major'],
+    language:         'en',
+  });
+
+  const cb = horoscope.CelestialBodies;
+
+  // Extract Sun, Moon, Ascendant sign labels
+  const sunSign    = cb.sun.Sign.label;
+  const moonSign   = cb.moon.Sign.label;
+  const risingSign = horoscope.Ascendant.Sign.label;
+  const mcSign     = horoscope.Midheaven ? horoscope.Midheaven.Sign.label : '—';
+
+  // Planets (excluding Sun/Moon which are luminaries)
+  const PLANET_KEYS = ['mercury','venus','mars','jupiter','saturn','uranus','neptune'];
+  const planets = PLANETS.map((p, i) => {
+    const key  = PLANET_KEYS[i];
+    const body = cb[key];
+    const lon  = body.ChartPosition.Ecliptic.DecimalDegrees;
+    const degInSign = (lon % 30).toFixed(1);
+    return {
+      ...p,
+      sign:       body.Sign.label,
+      degInSign,
+      retrograde: body.isRetrograde,
+      lon,
+    };
+  });
+
+  // Element counts across all major placements
+  const allSigns = [sunSign, moonSign, risingSign, ...planets.map(p => p.sign)];
+  const elemCount = { Fire: 0, Earth: 0, Air: 0, Water: 0 };
+  allSigns.forEach(s => { const el = SIGN_ELEMENT[s]; if (el) elemCount[el]++; });
+  const dominant = Object.entries(elemCount).sort((a,b) => b[1]-a[1])[0][0];
+
+  // Aspects — map planet name → array of aspect types it participates in
+  // Use this to derive modulation values for the synth (0–1)
+  const aspectMap = {};
+  PLANET_KEYS.forEach(k => { aspectMap[k] = []; });
+  horoscope.Aspects.all.forEach(asp => {
+    if (aspectMap[asp.point1Key] !== undefined) aspectMap[asp.point1Key].push(asp.aspectKey);
+    if (aspectMap[asp.point2Key] !== undefined) aspectMap[asp.point2Key].push(asp.aspectKey);
+  });
+
+  // Convert aspect types → a 0-1 tension value per planet
+  // Harmonious = trine/sextile → low tension; tense = square/opposition → high
+  const TENSION = { conjunction: 0.5, opposition: 0.9, square: 0.8, trine: 0.15, sextile: 0.25 };
+  const aspects = {};
+  PLANET_KEYS.forEach(k => {
+    const asps = aspectMap[k];
+    if (!asps.length) {
+      // Unaspected planet — use degree-within-sign / 30 as a neutral seed
+      const lon = planets[PLANET_KEYS.indexOf(k)].lon;
+      aspects[k.charAt(0).toUpperCase() + k.slice(1)] = (lon % 30) / 30;
+    } else {
+      const avg = asps.reduce((s, a) => s + (TENSION[a] || 0.5), 0) / asps.length;
+      aspects[k.charAt(0).toUpperCase() + k.slice(1)] = avg;
+    }
+  });
+
+  // Sun/Moon ecliptic degrees for display
+  const sunLon  = cb.sun.ChartPosition.Ecliptic.DecimalDegrees;
+  const moonLon = cb.moon.ChartPosition.Ecliptic.DecimalDegrees;
+  const ascLon  = horoscope.Ascendant.ChartPosition.Ecliptic.DecimalDegrees;
+
+  return {
+    sunSign, moonSign, risingSign, mcSign,
+    planets, elemCount, dominant, aspects,
+    sunLon:  sunLon.toFixed(1),
+    moonLon: moonLon.toFixed(1),
+    ascLon:  ascLon.toFixed(1),
+    coords,
+  };
+}
+
+// ── Synth Parameter Mapping ────────────────────────────────────────────────
+// Design: small chart differences → radical timbral shifts.
+// Every planet drives a parameter with extreme range. Elements set waveform
+// character. House dominance (angular/succedent/cadent) shapes dynamics.
+// Aspects set distortion, ring-mod ratio, delay feedback, and bitcrush depth.
+
+// Harmonic interval ratios for ring-mod / osc3 — mapped by sign ruling planet
+const SIGN_RATIO = {
+  Aries:1.5, Taurus:1.25, Gemini:2.0, Cancer:1.125,
+  Leo:3.0, Virgo:1.5, Libra:1.333, Scorpio:1.75,
+  Sagittarius:2.5, Capricorn:1.2, Aquarius:4.0, Pisces:1.0
+};
+
+// Filter type per element — wildly different characters
+const ELEMENT_FILTER = { Fire:'highpass', Earth:'lowpass', Air:'bandpass', Water:'lowpass' };
+
+// Waveform combos — osc1 / osc2 / osc3 per element pairing
+const ELEMENT_OSC = {
+  Fire:  ['sawtooth',  'sawtooth',  'square'  ],
+  Earth: ['triangle',  'sine',      'triangle' ],
+  Air:   ['square',    'sawtooth',  'sine'     ],
+  Water: ['sine',      'triangle',  'sine'     ],
+};
+
+function chartToSynth(chart) {
+  const a = chart.aspects; // shorthand — all values 0-1
+
+  // ── Oscillator configuration ─────────────────────────────
+  const elemSorted = Object.entries(chart.elemCount).sort((a,b) => b[1]-a[1]);
+  const el1 = elemSorted[0][0];
+  const el2 = (elemSorted[1] || elemSorted[0])[0];
+  const [osc1Type, osc2Type, osc3Type] = ELEMENT_OSC[el1];
+
+  // Osc2 detune — Venus: full semitone range (-1200 to +1200 cents = ±1 octave)
+  const detune = Math.round((a['Venus'] - 0.5) * 2400);
+
+  // Osc3 ratio for ring-mod effect — sign of Rising determines interval
+  const osc3Ratio = SIGN_RATIO[chart.risingSign] || 1.5;
+
+  // Osc mix levels
+  const osc2Mix = a['Venus'];                         // 0 = none, 1 = full
+  const osc3Mix = a['Neptune'];                       // Neptune = dreamy overtones
+
+  // ── Filter ───────────────────────────────────────────────
+  const filterType = ELEMENT_FILTER[el1];
+
+  // Mercury: frequency sweeps full audible range (80–18000 Hz)
+  const filterCutoff = Math.round(80 * Math.pow(220, a['Mercury']));
+
+  // Saturn: resonance from glassy (1) to screaming (30)
+  const filterQ = (1 + a['Saturn'] * 29).toFixed(1);
+
+  // ── LFO 1 — filter modulation ────────────────────────────
+  // Mars: rate from glacial (0.05 Hz) to audio-rate flutter (18 Hz)
+  const lfo1Rate  = (0.05 * Math.pow(360, a['Mars'])).toFixed(3);
+  // Jupiter: depth — subtle wobble to full filter sweep
+  const lfo1Depth = Math.round(a['Jupiter'] * filterCutoff * 1.4);
+  // LFO shape — Mars sign element
+  const marsSign = chart.planets.find(p => p.name === 'Mars')?.sign || 'Aries';
+  const lfo1Type = ELEMENT_WAVE[SIGN_ELEMENT[marsSign]] || 'sine';
+
+  // ── LFO 2 — pitch modulation (vibrato / random) ──────────
+  // Moon: rate (0.1–8 Hz vibrato)
+  const lfo2Rate  = (0.1 + a['Mercury'] * 7.9).toFixed(3);
+  // Uranus: depth in cents (0 = none, 1 = wild ±300 cent pitch wobble)
+  const lfo2Depth = Math.round(a['Uranus'] * 300);
+
+  // ── ADSR ─────────────────────────────────────────────────
+  // Sun sign index drives attack character (0–11)
+  const signIdx = SIGNS.indexOf(chart.sunSign);
+  // Attack: percussive (0.001s, Fire) to slow swell (3s, Water)
+  const attack  = (0.001 * Math.pow(3000, signIdx / 11)).toFixed(3);
+  // Decay: short (0.02s) to long (2s) via Moon placement
+  const moonIdx = SIGNS.indexOf(chart.moonSign);
+  const decay   = (0.02  + (moonIdx / 11) * 1.98).toFixed(3);
+  // Sustain: Venus harmony → high sustain; tension → low
+  const sustain = Math.max(0.05, a['Venus'] * 0.95).toFixed(2);
+  // Release: Saturn discipline → tight; absent → sprawling (0.05–6s)
+  const release = (0.05 * Math.pow(120, a['Saturn'])).toFixed(3);
+
+  // ── Distortion / Waveshaper ───────────────────────────────
+  // Mars tension + Pluto (via Neptune proxy) → drive amount (0–100)
+  const distDrive = Math.round(a['Mars'] * 80 + a['Neptune'] * 20);
+
+  // ── Ring Modulator ────────────────────────────────────────
+  // Uranus aspect → ring mod mix (0 = off, 1 = full metallic)
+  const ringMix = a['Uranus'];
+
+  // ── Delay ────────────────────────────────────────────────
+  // Jupiter: delay time (0.05–1.0s, synced feel via ratio)
+  const delayTime = (0.05 + a['Jupiter'] * 0.95).toFixed(3);
+  // Saturn: feedback (0 = single echo, 0.92 = infinite wash)
+  const delayFeedback = (a['Saturn'] * 0.92).toFixed(2);
+  // Mercury: delay mix
+  const delayMix = a['Mercury'];
+
+  // ── Reverb ───────────────────────────────────────────────
+  // Neptune: tail length (0.3–8s) — Water charts get cavernous spaces
+  const reverbTime = (0.3 + a['Neptune'] * 7.7).toFixed(2);
+  const reverbMixParam = (0.1 + a['Jupiter'] * 0.6).toFixed(2);
+
+  // ── Bitcrusher ────────────────────────────────────────────
+  // Uranus disruption → bit depth (16 = clean, 2 = lo-fi destruction)
+  const bitDepth = Math.max(2, Math.round(16 - a['Uranus'] * 14));
+
+  // ── Chorus / Spread ───────────────────────────────────────
+  // Venus harmony → chorus depth (0 = mono, 1 = lush wide stereo)
+  const chorusDepth = a['Venus'];
+  const chorusRate  = (0.1 + a['Mercury'] * 2.9).toFixed(2);
+
+  return {
+    osc1Type, osc2Type, osc3Type, osc3Ratio,
+    detune, osc2Mix, osc3Mix,
+    filterType, filterCutoff, filterQ,
+    lfo1Rate, lfo1Depth, lfo1Type,
+    lfo2Rate, lfo2Depth,
+    attack, decay, sustain, release,
+    distDrive, ringMix,
+    delayTime, delayFeedback, delayMix,
+    reverbTime, reverbMixParam,
+    bitDepth, chorusDepth, chorusRate,
+  };
+}
+
+// ── Audio Engine ────────────────────────────────────────────────────────────
+// Signal chain (per note):
+//   [osc1 + osc2 (detuned) + osc3 (ring-mod carrier)] 
+//   → bitcrusher → waveshaper (distortion)
+//   → filter (type + cutoff + resonance)
+//   → chorus (two detuned delay lines, panned L/R)
+//   → delay (feedback loop)
+//   → dry/reverb split → master
+// Global LFO1 → filter freq  |  per-note LFO2 → pitch
+
+let audioCtx    = null;
+let masterGain  = null;
+let filterNode  = null;   // global biquad
+let lfo1Node    = null;   // global LFO → filter
+let lfo1Gain    = null;
+let distNode    = null;   // global waveshaper
+let delayNode   = null;   // global delay
+let delayFbGain = null;   // delay feedback
+let delayMixGain= null;
+let convolver   = null;   // reverb IR
+let reverbGain  = null;
+let dryGain     = null;
+let synthParams = null;
+let activeNotes = {};
+let masterVolume= 0.65;
+let reverbMix   = 0.30;
+let octaveShift = 0;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  buildGraph();
+}
+
+// ── Build / rebuild the global FX chain ──────────────────────────────────
+function buildGraph() {
+  if (masterGain) try { masterGain.disconnect(); } catch(e) {}
+
+  const p   = synthParams;
+  const now = audioCtx.currentTime;
+
+  // Master output
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = masterVolume;
+  masterGain.connect(audioCtx.destination);
+
+  // ── Reverb ─────────────────────────────────────────────
+  convolver   = audioCtx.createConvolver();
+  buildImpulseResponse(p ? parseFloat(p.reverbTime) : 2.2);
+  reverbGain  = audioCtx.createGain();
+  reverbGain.gain.value = p ? parseFloat(p.reverbMixParam) : reverbMix;
+  dryGain     = audioCtx.createGain();
+  dryGain.gain.value    = 1 - (p ? parseFloat(p.reverbMixParam) : reverbMix);
+  reverbGain.connect(masterGain);
+  dryGain.connect(masterGain);
+
+  // ── Delay ──────────────────────────────────────────────
+  delayNode    = audioCtx.createDelay(2.0);
+  delayNode.delayTime.value = p ? parseFloat(p.delayTime) : 0.35;
+  delayFbGain  = audioCtx.createGain();
+  delayFbGain.gain.value    = p ? parseFloat(p.delayFeedback) : 0.3;
+  delayMixGain = audioCtx.createGain();
+  delayMixGain.gain.value   = p ? p.delayMix : 0.25;
+  // Feedback loop
+  delayNode.connect(delayFbGain);
+  delayFbGain.connect(delayNode);
+  // Delay → reverb split
+  delayMixGain.connect(dryGain);
+  delayMixGain.connect(convolver);
+  convolver.connect(reverbGain);
+
+  // ── Filter ─────────────────────────────────────────────
+  filterNode = audioCtx.createBiquadFilter();
+  filterNode.type            = p ? p.filterType : 'lowpass';
+  filterNode.frequency.value = p ? p.filterCutoff : 2000;
+  filterNode.Q.value         = p ? parseFloat(p.filterQ) : 2;
+  // Filter → delay + dry
+  filterNode.connect(delayMixGain);
+  filterNode.connect(dryGain);
+
+  // ── Distortion / waveshaper ────────────────────────────
+  distNode = audioCtx.createWaveShaper();
+  distNode.curve     = makeDistCurve(p ? p.distDrive : 0);
+  distNode.oversample = '4x';
+  distNode.connect(filterNode);
+
+  // ── LFO 1 — filter frequency modulation ───────────────
+  lfo1Node = audioCtx.createOscillator();
+  lfo1Node.type            = p ? p.lfo1Type : 'sine';
+  lfo1Node.frequency.value = p ? parseFloat(p.lfo1Rate) : 1;
+  lfo1Gain = audioCtx.createGain();
+  lfo1Gain.gain.value      = p ? p.lfo1Depth : 300;
+  lfo1Node.connect(lfo1Gain);
+  lfo1Gain.connect(filterNode.frequency);
+  lfo1Node.start();
+}
+
+// ── Waveshaper curve (soft-clip to hard-clip) ─────────────────────────────
+function makeDistCurve(drive) {
+  const n = 512, arr = new Float32Array(n);
+  const k = drive === 0 ? 0.001 : drive * 4;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    arr[i] = ((Math.PI + k) * x) / (Math.PI + k * Math.abs(x));
+  }
+  return arr;
+}
+
+// ── Synthetic reverb impulse response ────────────────────────────────────
+function buildImpulseResponse(tailSec = 2.2) {
+  const rate   = audioCtx.sampleRate;
+  const length = Math.floor(rate * Math.min(tailSec, 8));
+  const buf    = audioCtx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    // Coloured noise decay — different exponents per channel for width
+    const exp = ch === 0 ? 2.0 : 2.8;
+    for (let i = 0; i < length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, exp);
+    }
+  }
+  convolver.buffer = buf;
+}
+
+// ── Bitcrusher via ScriptProcessor (quantise + downsample) ───────────────
+function makeBitcrusher(bits) {
+  // Use a WaveShaper as a fast approximation — quantise to 2^bits steps
+  const steps = Math.pow(2, bits);
+  const n = 2048, arr = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;               // -1..1
+    arr[i] = Math.round(x * steps / 2) / (steps / 2); // quantise
+  }
+  const crusher = audioCtx.createWaveShaper();
+  crusher.curve = arr;
+  return crusher;
+}
+
+// ── Apply new params without rebuild ─────────────────────────────────────
+function applyParams(p) {
+  if (!audioCtx || !filterNode) return;
+  synthParams = p;
+  const now = audioCtx.currentTime;
+  const T   = 0.08; // transition time
+
+  filterNode.type = p.filterType;
+  filterNode.frequency.setTargetAtTime(p.filterCutoff,         now, T);
+  filterNode.Q.setTargetAtTime(parseFloat(p.filterQ),          now, T);
+  lfo1Node.type = p.lfo1Type;
+  lfo1Node.frequency.setTargetAtTime(parseFloat(p.lfo1Rate),   now, T);
+  lfo1Gain.gain.setTargetAtTime(p.lfo1Depth,                   now, T);
+  distNode.curve = makeDistCurve(p.distDrive);
+  delayNode.delayTime.setTargetAtTime(parseFloat(p.delayTime), now, T);
+  delayFbGain.gain.setTargetAtTime(parseFloat(p.delayFeedback),now, T);
+  delayMixGain.gain.setTargetAtTime(p.delayMix,                now, T);
+  buildImpulseResponse(parseFloat(p.reverbTime));
+  reverbGain.gain.setTargetAtTime(parseFloat(p.reverbMixParam),now, T);
+  dryGain.gain.setTargetAtTime(1 - parseFloat(p.reverbMixParam),now,T);
+}
+
+// ── Play a note ───────────────────────────────────────────────────────────
+function playNote(noteName) {
+  if (!audioCtx || !synthParams) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (activeNotes[noteName]) return;
+
+  const p    = synthParams;
+  const freq = noteToFreq(noteName, octaveShift);
+  const now  = audioCtx.currentTime;
+
+  // ── Bitcrusher (per-note, before distortion) ──────────
+  const crusher = makeBitcrusher(p.bitDepth);
+  crusher.connect(distNode);
+
+  // ── ADSR envelope ──────────────────────────────────────
+  const env = audioCtx.createGain();
+  env.gain.setValueAtTime(0.0001, now);
+  env.gain.exponentialRampToValueAtTime(0.8, now + parseFloat(p.attack));
+  env.gain.exponentialRampToValueAtTime(
+    Math.max(0.0001, parseFloat(p.sustain) * 0.8),
+    now + parseFloat(p.attack) + parseFloat(p.decay)
+  );
+  env.connect(crusher);
+
+  // ── LFO2 — per-note pitch wobble ──────────────────────
+  const lfo2     = audioCtx.createOscillator();
+  const lfo2Gain = audioCtx.createGain();
+  lfo2.type = 'sine';
+  lfo2.frequency.value = parseFloat(p.lfo2Rate);
+  lfo2Gain.gain.value  = p.lfo2Depth;  // cents
+  lfo2.connect(lfo2Gain);
+  lfo2.start(now);
+
+  // ── Oscillator 1 (primary) ────────────────────────────
+  const osc1 = audioCtx.createOscillator();
+  osc1.type  = p.osc1Type;
+  osc1.frequency.value = freq;
+  lfo2Gain.connect(osc1.detune);
+  osc1.connect(env);
+  osc1.start(now);
+
+  // ── Oscillator 2 (detuned layer) ─────────────────────
+  const osc2g = audioCtx.createGain();
+  osc2g.gain.value = p.osc2Mix * 0.7;
+  const osc2 = audioCtx.createOscillator();
+  osc2.type  = p.osc2Type;
+  osc2.frequency.value = freq;
+  osc2.detune.value    = p.detune;
+  lfo2Gain.connect(osc2.detune);
+  osc2.connect(osc2g);
+  osc2g.connect(env);
+  osc2.start(now);
+
+  // ── Oscillator 3 (ring-mod carrier) ──────────────────
+  // Ring modulation = multiply osc3 × dry signal via gain node trick.
+  // osc3 at freq * ratio drives a gain node that multiplies the signal.
+  const osc3Carrier = audioCtx.createOscillator();
+  osc3Carrier.type  = p.osc3Type;
+  osc3Carrier.frequency.value = freq * p.osc3Ratio;
+  osc3Carrier.start(now);
+
+  const ringAmt = audioCtx.createGain();
+  ringAmt.gain.value = 0; // will be modulated by osc3
+  osc3Carrier.connect(ringAmt.gain);
+
+  const osc3Mix = audioCtx.createGain();
+  osc3Mix.gain.value = p.osc3Mix * 0.5;
+
+  // Route dry signal through ring modulator
+  const prering = audioCtx.createGain();
+  prering.gain.value = 1;
+  osc1.connect(prering);
+  prering.connect(ringAmt);
+  ringAmt.connect(osc3Mix);
+  osc3Mix.connect(env);
+
+  // ── Chorus — two detuned delay lines ─────────────────
+  const chorusL = audioCtx.createDelay(0.05);
+  const chorusR = audioCtx.createDelay(0.05);
+  const cdepth  = p.chorusDepth * 0.015 + 0.002; // 2–17ms
+  chorusL.delayTime.value = cdepth;
+  chorusR.delayTime.value = cdepth * 1.3;
+
+  const chorusLFO  = audioCtx.createOscillator();
+  const chorusLGain= audioCtx.createGain();
+  chorusLFO.frequency.value = parseFloat(p.chorusRate);
+  chorusLGain.gain.value    = cdepth * 0.4;
+  chorusLFO.connect(chorusLGain);
+  chorusLGain.connect(chorusL.delayTime);
+  chorusLGain.connect(chorusR.delayTime);
+  chorusLFO.start(now);
+
+  const panL = audioCtx.createStereoPanner(); panL.pan.value = -0.6;
+  const panR = audioCtx.createStereoPanner(); panR.pan.value =  0.6;
+  env.connect(chorusL); chorusL.connect(panL); panL.connect(crusher);
+  env.connect(chorusR); chorusR.connect(panR); panR.connect(crusher);
+
+  activeNotes[noteName] = { osc1, osc2, osc3Carrier, lfo2, chorusLFO, env };
+}
+
+// ── Release a note ───────────────────────────────────────────────────────
+function releaseNote(noteName) {
+  const n = activeNotes[noteName];
+  if (!n || !audioCtx || !synthParams) return;
+  const now = audioCtx.currentTime;
+  const rel = parseFloat(synthParams.release);
+
+  n.env.gain.cancelScheduledValues(now);
+  n.env.gain.setValueAtTime(Math.max(0.0001, n.env.gain.value), now);
+  n.env.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+
+  const stopAt = now + rel + 0.05;
+  [n.osc1, n.osc2, n.osc3Carrier, n.lfo2, n.chorusLFO].forEach(o => {
+    try { o.stop(stopAt); } catch(e) {}
+  });
+  setTimeout(() => { try { n.env.disconnect(); } catch(e) {} }, (rel + 0.15) * 1000);
+  delete activeNotes[noteName];
+}
+
+// ── UI Rendering ───────────────────────────────────
+function renderChart(chart) {
+  // Luminaries
+  const lumRow = document.getElementById('luminaries-row');
+  const lumData = [
+    { name:'Sun',    glyph:'☉', sign: chart.sunSign,    deg: chart.sunLon  },
+    { name:'Moon',   glyph:'☽', sign: chart.moonSign,   deg: chart.moonLon },
+    { name:'Rising', glyph:'↑', sign: chart.risingSign, deg: chart.ascLon  },
+  ];
+  lumRow.innerHTML = lumData.map(l => `
+    <div class="luminary">
+      <span class="luminary-glyph">${l.glyph}</span>
+      <div class="luminary-title">${l.name}</div>
+      <div class="luminary-sign">${l.sign}</div>
+      <div style="font-size:0.68rem;color:var(--text-dim);margin-top:0.2rem">${(parseFloat(l.deg) % 30).toFixed(1)}° ${l.sign}</div>
+    </div>
+  `).join('');
+
+  // Planets — show sign, degree within sign, retrograde indicator
+  const pg = document.getElementById('planet-grid');
+  pg.innerHTML = chart.planets.map(p => `
+    <div class="planet-pill">
+      <span class="planet-name"><span class="planet-glyph">${p.glyph}</span>${p.name}${p.retrograde ? ' <span style="color:var(--accent);font-size:0.65rem">℞</span>' : ''}</span>
+      <span class="planet-sign">${p.sign} <span style="color:var(--text-muted);font-size:0.75rem">${p.degInSign}°</span></span>
+    </div>
+  `).join('');
+
+  // Element bar
+  const total = Object.values(chart.elemCount).reduce((a,b) => a+b, 0);
+  const bar = document.getElementById('elem-bar');
+  const lbls = document.getElementById('elem-labels');
+  const elems = ['Fire','Earth','Air','Water'];
+
+  bar.innerHTML = elems.map(el => {
+    const pct = ((chart.elemCount[el] || 0) / total * 100).toFixed(1);
+    return `<div class="element-seg" style="flex:${pct};background:${ELEMENT_COLOR[el]}"></div>`;
+  }).join('');
+
+  lbls.innerHTML = elems.map(el => `
+    <span class="element-label">
+      <span class="element-dot" style="background:${ELEMENT_COLOR[el]}"></span>
+      ${el} ${chart.elemCount[el]}
+    </span>
+  `).join('');
+
+  document.getElementById('chart-card').style.display = '';
+}
+
+function renderSynthParams(p, chart) {
+  const grid = document.getElementById('params-grid');
+  const elemSorted = Object.entries(chart.elemCount).sort((a,b) => b[1]-a[1]);
+  const el1 = elemSorted[0][0], el2 = (elemSorted[1]||elemSorted[0])[0];
+  const rows = [
+    ['Osc 1 · 2 · 3',     `${p.osc1Type} / ${p.osc2Type} / ${p.osc3Type}`],
+    ['Detune',             `${p.detune > 0 ? '+' : ''}${p.detune} ¢`],
+    ['Ring mod ratio',     `×${p.osc3Ratio} · mix ${Math.round(p.osc3Mix*100)}%`],
+    ['Filter',             `${p.filterType} · ${p.filterCutoff.toLocaleString()} Hz · Q ${p.filterQ}`],
+    ['LFO 1 (filter)',     `${p.lfo1Rate} Hz ${p.lfo1Type} · ±${p.lfo1Depth.toLocaleString()} Hz`],
+    ['LFO 2 (pitch)',      `${p.lfo2Rate} Hz · ±${p.lfo2Depth} ¢`],
+    ['ADSR',               `A ${p.attack}s  D ${p.decay}s  S ${Math.round(p.sustain*100)}%  R ${p.release}s`],
+    ['Distortion drive',   `${p.distDrive} / 100`],
+    ['Bitcrusher',         `${p.bitDepth}-bit`],
+    ['Delay',              `${p.delayTime}s · fb ${Math.round(p.delayFeedback*100)}%`],
+    ['Reverb tail',        `${p.reverbTime}s`],
+    ['Chorus',             `depth ${Math.round(p.chorusDepth*100)}% · ${p.chorusRate} Hz`],
+  ];
+  grid.innerHTML = rows.map(([label, val]) => `
+    <div class="param-block">
+      <div class="param-label">${label}</div>
+      <div class="param-value">${val}</div>
+    </div>
+  `).join('');
+  document.getElementById('synth-card').style.display = '';
+}
+
+// ── Keyboard Builder ───────────────────────────────
+// Key geometry
+const KW = 40;   // white key width px
+const KG = 2;    // gap between white keys
+const BW = 25;   // black key width px
+const BH = 88;   // black key height px
+const WHITE_STEP = KW + KG;
+
+function buildKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+
+  // Pass 1: assign left positions to white keys
+  let wCount = 0;
+  const whitePos = {};
+  KEY_LAYOUT.forEach(k => {
+    if (k.type === 'white') {
+      whitePos[k.note] = wCount * WHITE_STEP;
+      wCount++;
+    }
+  });
+
+  const totalWidth = wCount * WHITE_STEP - KG;
+  kb.style.width = totalWidth + 'px';
+
+  // Octave accent colors (bottom stripe on white keys)
+  const octColors = { 3:'#f97316', 4:'#8b7cf8', 5:'#38bdf8' };
+
+  const keyEls = {};
+
+  // Pass 2: render whites, then blacks (z-order)
+  ['white','black'].forEach(pass => {
+    let lastWhiteLeft = 0;
+
+    KEY_LAYOUT.forEach(k => {
+      if (k.type !== pass) {
+        if (k.type === 'white') lastWhiteLeft = whitePos[k.note];
+        return;
+      }
+
+      const el = document.createElement('div');
+      el.className = 'key ' + k.type;
+      el.dataset.note = k.note;
+
+      const oct = parseInt(k.note.replace(/[^0-9]/g, ''));
+
+      if (k.type === 'white') {
+        el.style.cssText = 'position:absolute;left:' + whitePos[k.note] + 'px;' +
+          'border-bottom:3px solid ' + (octColors[oct] || '#555') + ';';
+        lastWhiteLeft = whitePos[k.note];
+      } else {
+        // Black key: center at lastWhiteLeft + 67% of white key width
+        const cx = lastWhiteLeft + KW * 0.68;
+        const left = Math.round(cx - BW / 2);
+        el.style.cssText = 'left:' + left + 'px;';
+      }
+
+      // Keyboard hint
+      if (k.kb) {
+        const hint = document.createElement('span');
+        hint.className = 'key-hint';
+        hint.textContent = k.kb.toUpperCase();
+        el.appendChild(hint);
+      }
+
+      // Events
+      el.addEventListener('mousedown', (e) => { e.preventDefault(); activateKey(k.note, el); });
+      el.addEventListener('mouseup',   () => deactivateKey(k.note, el));
+      el.addEventListener('mouseleave',() => deactivateKey(k.note, el));
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); activateKey(k.note, el); }, { passive:false });
+      el.addEventListener('touchend',   (e) => { e.preventDefault(); deactivateKey(k.note, el); });
+
+      kb.appendChild(el);
+      if (k.note) keyEls[k.note] = el;
+      if (k.kb)   keyEls[k.kb]   = el;
+    });
+  });
+
+  window._keyEls = keyEls;
+}
+
+function activateKey(note, el) {
+  initAudio();
+  el.classList.add('active');
+  playNote(note);
+}
+
+function deactivateKey(note, el) {
+  el.classList.remove('active');
+  releaseNote(note);
+}
+
+// Map keyboard keys to notes
+const kbMap = {};
+KEY_LAYOUT.forEach(k => { if (k.kb) kbMap[k.kb] = k.note; });
+
+const pressedKeys = new Set();
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const note = kbMap[e.key.toLowerCase()];
+  if (!note) return;
+  pressedKeys.add(e.key.toLowerCase());
+  const el = window._keyEls && window._keyEls[e.key.toLowerCase()];
+  if (el) activateKey(note, el);
+});
+
+document.addEventListener('keyup', e => {
+  const note = kbMap[e.key.toLowerCase()];
+  if (!note) return;
+  pressedKeys.delete(e.key.toLowerCase());
+  const el = window._keyEls && window._keyEls[e.key.toLowerCase()];
+  if (el) deactivateKey(note, el);
+});
+
+// ── Manual controls — override chart-derived params in real time ──────────
+document.getElementById('vol-slider').addEventListener('input', function() {
+  masterVolume = this.value / 100;
+  document.getElementById('vol-val').textContent = this.value + '%';
+  if (masterGain) masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
+});
+
+document.getElementById('dist-slider').addEventListener('input', function() {
+  document.getElementById('dist-val').textContent = this.value;
+  if (distNode) distNode.curve = makeDistCurve(parseInt(this.value));
+});
+
+document.getElementById('bit-slider').addEventListener('input', function() {
+  document.getElementById('bit-val').textContent = this.value + '-bit';
+  // Bitcrush override — next note will pick it up; store on synthParams
+  if (synthParams) synthParams.bitDepth = parseInt(this.value);
+});
+
+document.getElementById('rev-slider').addEventListener('input', function() {
+  reverbMix = this.value / 100;
+  document.getElementById('rev-val').textContent = this.value + '%';
+  if (reverbGain) {
+    reverbGain.gain.setTargetAtTime(reverbMix, audioCtx.currentTime, 0.04);
+    dryGain.gain.setTargetAtTime(1 - reverbMix, audioCtx.currentTime, 0.04);
+  }
+});
+
+document.getElementById('delfb-slider').addEventListener('input', function() {
+  document.getElementById('delfb-val').textContent = this.value + '%';
+  if (delayFbGain) delayFbGain.gain.setTargetAtTime(this.value / 100, audioCtx.currentTime, 0.04);
+});
+
+document.getElementById('oct-slider').addEventListener('input', function() {
+  octaveShift = parseInt(this.value);
+  document.getElementById('oct-val').textContent = (octaveShift >= 0 ? '+' : '') + octaveShift;
+});
+
+// ── Generate Button ────────────────────────────────
+document.getElementById('btn-gen').addEventListener('click', () => {
+  const dateStr = document.getElementById('inp-date').value;
+  const timeStr = document.getElementById('inp-time').value;
+  const locStr  = document.getElementById('inp-loc').value.trim() || 'Paris, France';
+
+  if (!dateStr) {
+    document.getElementById('status-msg').textContent = 'Please enter a birth date.';
+    return;
+  }
+
+  const btn     = document.getElementById('btn-gen');
+  const statusEl = document.getElementById('status-msg');
+  btn.disabled  = true;
+  btn.textContent = 'Loading ephemeris…';
+  statusEl.textContent = 'Loading astrological library…';
+
+  // Grab the inlined astrological library (sync)
+  const ok = loadAstroLib();
+  if (!ok) {
+    statusEl.textContent = 'Failed to load ephemeris library. Check your connection.';
+    btn.disabled = false;
+    btn.textContent = '✦ Generate Natal Synth';
+    return;
+  }
+
+  statusEl.textContent = 'Calculating natal chart…';
+  btn.textContent = 'Calculating…';
+
+  try {
+    // 1. Calculate real astrological chart
+    const chart = calcChart(dateStr, timeStr, locStr);
+
+    // 2. Map to synth params
+    const params = chartToSynth(chart);
+    synthParams = params;
+
+    // 3. Init / rebuild audio
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      buildGraph();
+    } else {
+      applyParams(params);
+    }
+
+    // 4. Render UI
+    renderChart(chart);
+    renderSynthParams(params, chart);
+
+    const coordStr = chart.coords ? `(${chart.coords.lat.toFixed(1)}°, ${chart.coords.lon.toFixed(1)}°)` : '';
+    statusEl.textContent = `✦ ${chart.sunSign} Sun · ${chart.moonSign} Moon · ${chart.risingSign} Rising ${coordStr} — synth ready`;
+  } catch(e) {
+    console.error(e);
+    statusEl.textContent = 'Error calculating chart: ' + e.message;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✦ Generate Natal Synth';
+});
+
+// ── Build keyboard on load ─────────────────────────
+buildKeyboard();
+
+// Pre-fill a friendly status
+document.getElementById('status-msg').textContent = 'Enter birth data — location is used to calculate your Ascendant';
+</script>
+</body>
+</html>
